@@ -4,17 +4,31 @@ import { drawContactShadow } from "../cars/contact-shadow.js";
 export function drawRoadsideSprite(p, sprite, x, y, w, track, time) {
   const s = sprite.scale;
   drawContactShadow(p, x, y, w * 0.7, 0.3);
+  // Boards cap out instead of ballooning into giant cropped slabs as
+  // they pass the camera; trees/buildings keep growing naturally.
+  const board = Math.min(w * s, 118);
   switch (sprite.kind) {
     case "palm": drawPalm(p, x, y, w * s, sprite.seed); break;
     case "lamp": drawLamp(p, x, y, w * s, track); break;
-    case "sign": drawSign(p, x, y, w * s, sprite.seed); break;
+    case "sign": drawSign(p, x, y, board, sprite.seed); break;
     case "rock": drawRock(p, x, y, w * s, sprite.seed); break;
     case "pine": drawPine(p, x, y, w * s); break;
+    case "bush": drawBush(p, x, y, w * s, sprite.seed); break;
     case "building": drawBuilding(p, x, y, w * s, sprite.seed); break;
-    case "neon": drawNeonSign(p, x, y, w * s, sprite.seed, time); break;
-    case "chevron": drawChevron(p, x, y, w * s, sprite.dir || 1); break;
+    case "neon": drawNeonSign(p, x, y, board, sprite.seed, time); break;
+    case "chevron": drawChevron(p, x, y, board, sprite.dir || 1); break;
     case "banner": break;
   }
+}
+function drawBush(p, x, y, w, seed) {
+  // Clustered foliage mound filling the verge between bigger sprites.
+  const greens = [0x1e7d4f, 0x27a35f, 0x2fbf71];
+  for (let i = 0; i < 5; i++) {
+    const bx = x + (i - 2) * w * 0.22, r = w * (0.2 + ((seed * 7 + i * 3) % 1) * 0.14);
+    p.circle(bx, y - r * 0.72, r, greens[i % 3], 1);
+  }
+  p.circle(x - w * 0.12, y - w * 0.34, w * 0.05, 0xffd194, 0.9);
+  p.circle(x + w * 0.2, y - w * 0.26, w * 0.045, 0xff9a5c, 0.9);
 }
 function drawPalm(p, x, y, w, seed) {
   const h = w * 2.1, lean = (seed - 0.5) * w * 0.5;
@@ -75,7 +89,9 @@ function drawNeonSign(p, x, y, w, seed, time) {
   const flicker = 0.82 + 0.18 * Math.sin(time * 9 + seed * 40);
   p.rrect(x - w * 0.5, y - h - w * 0.62, w, w * 0.64, w * 0.08, shade(c, 0.25), 1);
   p.strokeRrect(x - w * 0.5, y - h - w * 0.62, w, w * 0.64, w * 0.08, Math.max(2, w * 0.05), c, flicker);
-  if (w > 40) p.text(["RAMEN", "HOTEL", "NEON", "BAR 24H"][Math.floor(seed * 4) % 4], x, y - h - w * 0.44, w * 0.27, c, "center", "900", flicker);
+  const label = ["RAMEN", "HOTEL", "NEON", "BAR 24H"][Math.floor(seed * 4) % 4];
+  // Font fits the board ("BAR 24H" used to spill past both edges).
+  if (w > 40) p.text(label, x, y - h - w * 0.44, Math.min(w * 0.27, w * 1.5 / label.length), c, "center", "900", flicker);
 }
 function drawChevron(p, x, y, w, dir) {
   p.rrect(x - w * 0.03, y - w * 0.62, w * 0.06, w * 0.62, 2, 0x565d68, 1);

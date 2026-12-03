@@ -57,7 +57,8 @@ export function drawRace(p, state) {
       }
     }
     if (e.seg.gantry && e.dz > 6) {
-      drawables.push({ dz: e.dz, fn: () => drawGantry(p, e.x1, e.y1, e.w1 * 1.85, race.track, race.countdown, time) });
+      // Gantry spans road + shoulders so the checkered beam reads large.
+      drawables.push({ dz: e.dz, fn: () => drawGantry(p, e.x1, e.y1, e.w1 * 2.25, race.track, race.countdown, time) });
     }
   }
   const rivalViews = [];
@@ -68,14 +69,14 @@ export function drawRace(p, state) {
     if (!proj) continue;
     const cx = proj.x + rival.x * proj.w;
     const cw = Math.min(320, Math.max(10, proj.w * 0.82));
-    rivalViews.push({ rival, rel, proj, cx, cw, labelY: proj.y - cw * 0.52, showLabel: cw > 72 });
+    rivalViews.push({ rival, rel, proj, cx, cw, labelY: proj.y - cw * 0.52, showLabel: cw > 54 });
   }
   // Nearest rival wins its name label; farther labels that would land on top
   // of it are dropped (their number plate still identifies the car).
   const placedLabels = [];
   for (const view of [...rivalViews].sort((a, b) => a.rel - b.rel)) {
     if (!view.showLabel) continue;
-    if (placedLabels.some(label => Math.abs(label.cx - view.cx) < 96 && Math.abs(label.labelY - view.labelY) < 34)) {
+    if (placedLabels.some(label => Math.abs(label.cx - view.cx) < 78 && Math.abs(label.labelY - view.labelY) < 26)) {
       view.showLabel = false;
     } else placedLabels.push(view);
   }
@@ -126,8 +127,10 @@ export function drawRace(p, state) {
 function drawOverheadBanner(p, e, race) {
   const w = e.w1 * 1.05, h = Math.max(8, w * 0.16), y = e.y1 - w * 0.62;
   // Too far away to carry readable text, the banner is just a blank black
-  // slab floating over the rivals — skip it until it can be read.
-  if (w < 170) return;
+  // slab floating over the rivals — skip it until it can be read. Too
+  // close (passing overhead) it balloons across the whole frame — skip
+  // that too; it reads in the window between.
+  if (w < 170 || w > 560) return;
   for (const s of [-1, 1]) p.rrect(e.x1 + s * w * 0.56 - 3, y, 6, w * 0.62, 2, 0x232838, 1);
   p.rrect(e.x1 - w * 0.62, y, w * 1.24, h, 4, 0x141a2e, 0.95);
   p.text(race.track.name + " · APEX COAST GP", e.x1, y + h * 0.22, Math.max(11, h * 0.52), COL.cyan, "center", "900");
