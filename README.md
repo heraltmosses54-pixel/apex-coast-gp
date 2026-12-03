@@ -2,13 +2,15 @@
 [![Make.fun rank](https://make.fun/badge/best-racing-game-20261202-2000/heraltmosses54-pixel/apex-coast-gp/rank.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 [![Make.fun reward](https://make.fun/badge/best-racing-game-20261202-2000/heraltmosses54-pixel/apex-coast-gp/reward.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 
-# APEX COAST GP — drift to charge nitro, spend it to pass: 3 tracks, 6 cars, 12-car fields, 3 modes, damage + chain x5, garage tuning
+# APEX COAST GP — drift, brake clean, take the off-line pickup: 3 tracks, 6 cars, 12-car fields, 3 modes, 12 pickups/lap, chain x5
 
 A behind-car pseudo-3D circuit racer built with PixiJS. Drift, near-miss and
 slipstream build a chain multiplier (x1–x5) and refill nitro; spend nitro to
 boost past rivals, or hold it to vent and repair damage. Crashes lose the
 unbanked chain and add damage, which caps nitro, pulls the steering and
-smokes the hood. Bank the chain at each sector.
+smokes the hood. Bank the chain at each sector. Twelve off-line pickups per
+lap bend the racing line for nitro or repairs, and braking early for a clean
+apex pays nitro and chain on exit.
 
 ## Content
 
@@ -20,6 +22,8 @@ smokes the hood. Bank the chain at each sector.
   ahead, five-row timing tower, minimap with live dots
 - **3 modes** — Circuit GP (3 laps, championship points), Time Trial
   (ghost best lap), Drift Attack (60,000-point target)
+- **12 pickups per lap** — off-line nitro canisters and repair kits;
+  150/100/50 braking boards and a clean-apex reward for braking early
 - Checkered finish gantry with start lights, full 12-car results
   classification with purple best lap, winnings and damage report
 - WebAudio synth engine pitch by RPM, drift/boost/crash effects, mute toggle
@@ -38,7 +42,8 @@ Or open `game/index.html` directly — everything is static and offline
 
 Controls: **↑/W** drive, **←/→** or **A/D** steer, **↓/S** brake,
 **Shift/Space** nitro (tap to boost, hold to vent-repair), **Z** drift,
-**P** pause, **M** mute. Menus, garage sliders and paint are clickable.
+**P** pause, **M** mute. Hold the mouse to drive and steer by pointer
+position. Menus, garage sliders and paint are clickable.
 
 ## Structure
 
