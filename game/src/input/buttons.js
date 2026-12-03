@@ -1,7 +1,7 @@
 // Immediate-mode clickable buttons registered during each draw pass.
 import { COL } from "../core/colors.js";
 export class ButtonRegistry {
-  constructor() { this.buttons = []; this.mouse = { x: -1, y: -1, clicked: false }; }
+  constructor() { this.buttons = []; this.mouse = { x: -1, y: -1, clicked: false, down: false }; }
   beginFrame() { this.buttons = []; }
   add(id, x, y, w, h, onClick) { this.buttons.push({ id, x, y, w, h, onClick }); }
   hovered(id) {
