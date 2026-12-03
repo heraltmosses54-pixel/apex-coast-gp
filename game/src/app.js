@@ -20,6 +20,7 @@ import { drawGarageScreen } from "./garage/garage-screen.js";
 import { KeyboardInput } from "./input/keyboard.js";
 import { ButtonRegistry } from "./input/buttons.js";
 import { attachMouse } from "./input/mouse.js";
+import { mergeMouseDriving } from "./input/mouse-driving.js";
 import { AudioEngine } from "./audio/audio-engine.js";
 import { updateEngineSound } from "./audio/engine-sound.js";
 import { playQueuedSfx, driftSfx } from "./audio/sfx.js";
@@ -143,7 +144,7 @@ export async function startApp() {
     state.time += dt;
     const racing = state.screen === "race" && state.race;
     if (racing && !state.paused && !state.frozen) {
-      const input = keyboard.drivingInput();
+      const input = mergeMouseDriving(keyboard.drivingInput(), buttons.mouse);
       state.inputBraking = input.brake;
       loop.advance(dt, (step) => stepRace(state.race, input, step));
       state.race.topSpeedKmh = Math.max(state.race.topSpeedKmh || 0, state.race.player.speed * 3.6);
