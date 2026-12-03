@@ -9,6 +9,27 @@ export function drawCar(p, x, yBottom, w, color, opts) {
   const sil = silhouetteOf(opts.silhouette || 0);
   w *= sil.width;
   const h = w * sil.height, top = yBottom - h;
+  if (opts.angle) {
+    const cy = yBottom - h * 0.36;
+    const cos = Math.cos(opts.angle), sin = Math.sin(opts.angle);
+    const rot = (px, py) => [x + (px - x) * cos - (py - cy) * sin,
+      cy + (px - x) * sin + (py - cy) * cos];
+    const q = Object.create(p);
+    q.poly = (pts, fill, alpha) => p.poly(pts.map(([px, py]) => rot(px, py)), fill, alpha);
+    q.rect = (px, py, pw, ph, fill, alpha) =>
+      q.poly([[px, py], [px + pw, py], [px + pw, py + ph], [px, py + ph]], fill, alpha);
+    q.rrect = (px, py, pw, ph, _r, fill, alpha) => q.rect(px, py, pw, ph, fill, alpha);
+    q.circle = (px, py, r, fill, alpha) => { const [rx, ry] = rot(px, py); p.ellipse(rx, ry, r, r, fill, alpha); };
+    q.ellipse = (px, py, rx, ry, fill, alpha) => { const [ex, ey] = rot(px, py); p.ellipse(ex, ey, rx, ry, fill, alpha); };
+    q.line = (x1, y1, x2, y2, width, fill, alpha) => {
+      const [ax, ay] = rot(x1, y1), [bx, by] = rot(x2, y2);
+      p.line(ax, ay, bx, by, width, fill, alpha);
+    };
+    q.text = (str, px, py, size, fill, align, weight, alpha) => {
+      const [tx, ty] = rot(px, py); p.text(str, tx, ty, size, fill, align, weight, alpha);
+    };
+    return drawCar(q, x, yBottom, w / sil.width, color, { ...opts, angle: 0 });
+  }
   const lean = (opts.lean || 0) * w * 0.05;
   const dark = shade(color, 0.55), mid = shade(color, 0.82), light = shade(color, 1.25);
   drawContactShadow(p, x, yBottom + h * 0.03, w);
