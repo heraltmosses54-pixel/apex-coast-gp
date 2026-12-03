@@ -11,6 +11,8 @@ import { drawStartLights } from "./start-lights.js";
 import { drawCar } from "../cars/car-render.js";
 import { ghostAt } from "../modes/ghost.js";
 import { drawParticles } from "../fx/particles.js";
+import { drawDriftMarks, drawDriftSmokeTrail } from "../fx/drift-marks.js";
+import { drawPickup } from "./pickup-render.js";
 import { drawSpeedLines } from "../fx/speed-lines.js";
 import { drawRain } from "../fx/rain.js";
 import { drawHeadlights, drawRivalHeadlightGlow } from "../fx/headlights.js";
@@ -28,7 +30,7 @@ import { drawControlHints } from "../hud/control-hints.js";
 
 export function heroCarPlacement(race) {
   const p = race.player;
-  return { x: 640 + p.x * 128, y: 674, w: 352 + race.fovKick * 26 };
+  return { x: 640 + p.x * 128, y: 648, w: 344 + race.fovKick * 24 };
 }
 
 export function drawRace(p, state) {
@@ -44,10 +46,13 @@ export function drawRace(p, state) {
   drawHeadlights(p, race, hero.x, hero.y, hero.w);
   // World objects far-to-near.
   const drawables = [];
+  const gantryNear = projected.some(e => e.visible && e.seg.gantry && e.dz < 210);
   for (const e of projected) {
     if (!e.visible) continue;
     for (const sprite of e.seg.sprites) {
+      if (gantryNear && e.dz < 190 && (sprite.kind === "sign" || sprite.kind === "neon")) continue;
       if (sprite.kind === "banner") {
+        if (gantryNear) continue; // never let a banner fragment cross the finish gantry
         drawables.push({ dz: e.dz, fn: () => drawOverheadBanner(p, e, race) });
       } else {
         const sx = e.x1 + sprite.side * sprite.offset * e.w1;
@@ -84,9 +89,22 @@ export function drawRace(p, state) {
     drawables.push({ dz: rel + 19, fn: () => {
       if (race.weather.night) drawRivalHeadlightGlow(p, cx, proj.y, cw);
       drawCar(p, cx, proj.y, cw, rival.color, { silhouette: rival.silhouette, braking: rival.braking,
-        night: race.weather.night, lean: rival.lean, plate: rival.name, time });
+        night: race.weather.night, lean: rival.lean, angle: rival.lean * 0.18,
+        plate: showLabel ? "GP" : rival.name, time });
       if (showLabel) p.textShadow(rival.name, cx, labelY, Math.min(20, Math.max(11, cw * 0.11)), COL.ink, "center", "900");
     } });
+  }
+  for (const pickup of race.pickups || []) {
+    if (pickup.collectedLap === pl.lap) continue;
+    const lapDist = ((pl.dist % race.trackLength) + race.trackLength) % race.trackLength;
+    let rel = pickup.dist - lapDist;
+    if (rel < -race.trackLength / 2) rel += race.trackLength;
+    if (rel < 8 || rel > 680) continue;
+    const proj = projectAtDistance(projected, race, pl.dist + rel);
+    if (!proj) continue;
+    const cx = proj.x + pickup.lane * proj.w;
+    const cw = Math.min(96, Math.max(14, proj.w * 0.44));
+    drawables.push({ dz: rel + 8, fn: () => drawPickup(p, cx, proj.y, cw, pickup.kind, time) });
   }
   if (race.mode.id === "timetrial") {
     const ghost = ghostAt(race.ghost, ((pl.dist % race.trackLength) + race.trackLength) % race.trackLength);
@@ -101,12 +119,14 @@ export function drawRace(p, state) {
   for (const d of drawables) d.fn();
   // Hero car with shake.
   const [shx, shy] = shakeOffset(race, time);
-  drawParticles(p, race);
+  drawDriftMarks(p, race, hero);
   drawCar(p, hero.x + shx, hero.y + shy, hero.w, race.playerColor, {
     silhouette: race.car.silhouette, braking: state.inputBraking, night: race.weather.night,
-    lean: pl.driftAngle * 1.6 + pl.steer * 0.35, flame: pl.boosting ? 1 : 0,
-    damage: pl.damage, plate: "APX·GP", time,
+    lean: pl.driftAngle * 1.6 + pl.steer * 0.35, angle: pl.driftAngle * 0.42,
+    flame: pl.boosting ? 1 : 0, damage: pl.damage, plate: "APX·GP", time,
   });
+  drawParticles(p, race);
+  drawDriftSmokeTrail(p, race, hero);
   drawSpeedLines(p, race, time);
   drawRain(p, race, time);
   drawVignette(p, race);

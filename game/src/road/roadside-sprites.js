@@ -17,6 +17,7 @@ export function drawRoadsideSprite(p, sprite, x, y, w, track, time) {
     case "building": drawBuilding(p, x, y, w * s, sprite.seed); break;
     case "neon": drawNeonSign(p, x, y, board, sprite.seed, time); break;
     case "chevron": drawChevron(p, x, y, board, sprite.dir || 1); break;
+    case "brake": drawBrakeBoard(p, x, y, board, sprite.label || "100"); break;
     case "banner": break;
   }
 }
@@ -92,6 +93,15 @@ function drawNeonSign(p, x, y, w, seed, time) {
   const label = ["RAMEN", "HOTEL", "NEON", "BAR 24H"][Math.floor(seed * 4) % 4];
   // Font fits the board ("BAR 24H" used to spill past both edges).
   if (w > 40) p.text(label, x, y - h - w * 0.44, Math.min(w * 0.27, w * 1.5 / label.length), c, "center", "900", flicker);
+}
+function drawBrakeBoard(p, x, y, w, label) {
+  p.rrect(x - w * 0.03, y - w * 0.66, w * 0.06, w * 0.66, 2, 0x565d68, 1);
+  p.rrect(x - w * 0.42, y - w * 1.2, w * 0.84, w * 0.58, w * 0.05, 0xf5f5f5, 1);
+  p.rrect(x - w * 0.42, y - w * 1.2, w * 0.84, w * 0.16, w * 0.05, 0xd63a3a, 1);
+  if (w > 30) {
+    p.text(label, x, y - w * 0.96, w * 0.34, 0x141a2e, "center", "900");
+    p.text("BRAKE", x, y - w * 0.68, w * 0.17, 0xd63a3a, "center", "900");
+  }
 }
 function drawChevron(p, x, y, w, dir) {
   p.rrect(x - w * 0.03, y - w * 0.62, w * 0.06, w * 0.62, 2, 0x565d68, 1);
