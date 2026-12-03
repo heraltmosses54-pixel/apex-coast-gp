@@ -18,6 +18,8 @@ import { updateChain, buildChain } from "./chain.js";
 import { checkCollisions } from "./collisions.js";
 import { updateSectors } from "./sectors.js";
 import { updateLapTiming } from "./lap-timing.js";
+import { createPickups, updatePickups } from "./pickups.js";
+import { createCornerState, updateCornerReward } from "./corner-reward.js";
 
 export function createRace(opts) {
   const rng = makeRng(opts.seed || 12345);
@@ -44,6 +46,8 @@ export function createRace(opts) {
     particles: [], toast: null, shake: 0, crashFlash: 0, fovKick: 0,
     lastCrash: -9, lastScrape: -9, emitSmoke: false, slipstream: false,
     finished: false, finishTime: 0, purpleLap: false, ghost: createGhost(),
+    pickups: createPickups(trackLength), pickupsCollected: 0,
+    corner: createCornerState(),
     sfxQueue: [], rng, seed: opts.seed || 12345,
   };
   race.field = classifyField(race);
@@ -65,6 +69,8 @@ export function stepRace(race, input, dt) {
   const nm = checkNearMiss(race);
   if (nm) { buildChain(race, 9, "NEAR MISS"); refillNitro(race, 5); race.player.unbanked += 350 * race.player.chainMult; race.toast = { text: "NEAR MISS " + nm.name + " +350", t: 1.6 }; race.sfxQueue.push("nearmiss"); }
   checkCollisions(race, dt);
+  updatePickups(race);
+  updateCornerReward(race, input);
   updateChain(race, dt);
   updateSectors(race);
   updateLapTiming(race);

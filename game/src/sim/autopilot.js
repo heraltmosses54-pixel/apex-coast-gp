@@ -2,6 +2,7 @@
 // Used for screenshot staging so shot states are real simulated race states.
 import { clamp } from "../core/math.js";
 import { segmentAt } from "../tracks/build-segments.js";
+import { pickupAhead } from "./pickups.js";
 export function autopilotInput(race) {
   const p = race.player;
   const ahead = segmentAt(race.segments, p.dist + p.speed * 1.35);
@@ -15,6 +16,14 @@ export function autopilotInput(race) {
   }
   if (nearest && nearestDz < 110 && Math.abs(nearest.x - p.x) < 0.68) {
     targetX = clamp(nearest.x + (p.x <= nearest.x ? -0.74 : 0.74), -0.85, 0.85);
+  }
+  // Bend the line for an off-line pickup when it solves a live problem:
+  // low nitro or meaningful damage. This is the same choice a player makes.
+  const pickup = pickupAhead(race, 95);
+  if (pickup && pickup.rel > 18 &&
+      ((pickup.kind === "nitro" && p.nitro < 48) ||
+       (pickup.kind === "repair" && p.damage > 35))) {
+    targetX = pickup.lane;
   }
   let blocked = false;
   for (const r of race.rivals) {
