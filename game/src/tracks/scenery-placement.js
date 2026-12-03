@@ -30,4 +30,15 @@ export function placeScenery(track, segments, rng) {
     }
     if (i % 45 === 22) seg.sprites.push({ kind: "banner", side: 0, offset: 0, scale: 1, seed: rng() });
   });
+  // Braking boards before each sharp-corner entry: 150 / 100 / 50.
+  // They make "brake early" visible and pair with the clean-apex reward.
+  segments.forEach((seg, i) => {
+    const prev = segments[(i - 1 + segments.length) % segments.length];
+    if (Math.abs(seg.curve) < 3.8 || Math.abs(prev.curve) >= 3.8) return;
+    const side = seg.curve > 0 ? -1 : 1;
+    [[8, "150"], [5, "100"], [2, "50"]].forEach(([back, label]) => {
+      const boardSeg = segments[(i - back + segments.length) % segments.length];
+      boardSeg.sprites.push({ kind: "brake", side, offset: 1.22, scale: 0.92, seed: rng(), label });
+    });
+  });
 }
