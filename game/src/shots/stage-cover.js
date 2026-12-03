@@ -6,6 +6,9 @@ import { autopilotInput } from "../sim/autopilot.js";
 import { stepRace } from "../sim/race-sim.js";
 import { segmentAt } from "../tracks/build-segments.js";
 import { snapshotRace, restoreRace, distanceToFinishLine } from "./snapshot.js";
+import { emitDriftSmoke } from "../fx/smoke.js";
+import { updateParticles } from "../fx/particles.js";
+import { pickupAhead } from "../sim/pickups.js";
 
 // Rivals far enough ahead to read as separate cars, near enough to be big.
 function visibleRivals(race) {
@@ -31,6 +34,16 @@ function nearestRivalAhead(race) {
   }
   return nearest;
 }
+function centreBlock(race) {
+  return race.rivals.some(r => {
+    const rel = r.dist - race.player.dist;
+    return rel >= 14 && rel <= 95 && Math.abs(r.x) < 0.24;
+  });
+}
+function curveAhead(race) {
+  return Math.max(...[40, 110, 190, 300].map(d =>
+    Math.abs(segmentAt(race.segments, race.player.dist + d).curve)));
+}
 
 export function coverScore(race) {
   const p = race.player, kmh = p.speed * 3.6;
@@ -43,17 +56,22 @@ export function coverScore(race) {
   else score -= 60;
   if (kmh > 240) score += Math.min(26, (kmh - 240) * 0.6); else score -= 40;
   if (p.nitro >= 55 && p.nitro <= 95) score += 30; else if (p.nitro < 45) score -= 26;
-  // Gantry target ~72m before the final drift steps close ~20m of it,
-  // leaving the checkered beam large across the road in the shot.
-  if (gantryDist > 48 && gantryDist < 115) score += Math.max(0, 64 - Math.abs(gantryDist - 72) * 1.1);
+  // Gantry target ~92m before the final drift steps close ~25m of it,
+  // leaving the checkered beam large while the road still has depth.
+  if (gantryDist > 58 && gantryDist < 128) score += Math.max(0, 64 - Math.abs(gantryDist - 92) * 1.1);
   else score -= 80;
   score += Math.min(48, ahead * 16); if (ahead < 3) score -= 70;
-  score += laneSpread(race) * 40;
-  if (nearestRivalAhead(race) < 13) score -= 50; // hidden behind hero car
-  // Road bending away beyond the gantry.
-  if (Math.abs(segmentAt(race.segments, p.dist + gantryDist + 320).curve) > 1.2) score += 10;
+  score += laneSpread(race) * 46;
+  if (centreBlock(race)) score -= 34; // rival stack hides the gantry banner
+  if (nearestRivalAhead(race) < 15) score -= 50; // hidden behind hero car
+  // A recognisable bend and an offset hero make the road read as a corner,
+  // not a straight drag strip, even with the finish gantry in frame.
+  score += curveAhead(race) * 5;
+  if (Math.abs(p.x) >= 0.3 && Math.abs(p.x) <= 0.86) score += 20;
   if (p.damage > 4 && p.damage < 42) score += 8; if (p.damage > 55) score -= 34;
   if (p.chainMult >= 3) score += 18; if (p.unbanked > 1600) score += 12;
+  const pickup = pickupAhead(race, 190);
+  if (pickup && pickup.rel >= 32 && pickup.rel <= 175) score += 12;
   if (Math.abs(p.x) > 0.92) score -= 34;
   return score;
 }
@@ -67,10 +85,12 @@ export function stageCoverRace(race) {
     const s = coverScore(race);
     if (s > fallbackScore) { fallbackScore = s; fallback = snapshotRace(race); }
     const gantryDist = distanceToFinishLine(race);
-    const qualified = gantryDist > 55 && gantryDist < 100 && race.player.nitro >= 52
+    const qualified = gantryDist > 68 && gantryDist < 118 && race.player.nitro >= 52
       && race.player.speed * 3.6 > 242 && visibleRivals(race) >= 3
-      && nearestRivalAhead(race) >= 17
-      && race.position >= 3 && race.position <= 5 && Math.abs(race.player.x) < 0.95;
+      && nearestRivalAhead(race) >= 15 && laneSpread(race) >= 0.32
+      && curveAhead(race) >= 0.8
+      && race.position >= 3 && race.position <= 5
+      && Math.abs(race.player.x) < 0.92;
     if (qualified && s > bestScore) { bestScore = s; best = snapshotRace(race); }
   }
   if (!best) best = fallback;
@@ -78,11 +98,16 @@ export function stageCoverRace(race) {
   // Final half-second: drift + nitro together so flame, smoke and popup
   // read, steering back toward the road centre so the hero stays framed.
   const p = race.player;
-  const curve = segmentAt(race.segments, p.dist + 200).curve;
-  const steer = p.x > 0.2 ? -0.55 : p.x < -0.2 ? 0.55 : (curve >= 0 ? 0.55 : -0.55);
+  const curve = segmentAt(race.segments, p.dist + 160).curve;
+  const steer = Math.abs(p.x) > 0.78 ? -Math.sign(p.x) * 0.72 :
+    (curve >= 0 ? 0.72 : -0.72);
   p.nitroHold = 0;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 11; i++) {
     stepRace(race, { steer, throttle: true, brake: false, drift: true, nitro: true }, dt);
+  }
+  for (let i = 0; i < 20; i++) {
+    emitDriftSmoke(race, 640 + p.x * 128, 648, 344 + race.fovKick * 24);
+    updateParticles(race, 0.035);
   }
   race.toast = { text: "DRIFT → NITRO → BOOST PAST " + (race.carAhead || "VOSS"), t: 99 };
   return race;
