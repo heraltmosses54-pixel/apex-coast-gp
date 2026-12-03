@@ -4,6 +4,7 @@ import { formatLapTime, formatMoney, formatInt } from "../core/format.js";
 import { damageStage } from "../sim/damage.js";
 import { drawMenuBackdrop, drawScreenHeader } from "./menu-backdrop.js";
 import { drawButton } from "../input/buttons.js";
+import { TRACKS } from "../tracks/track-data.js";
 
 export function buildClassification(race, rewards) {
   const entries = [{ name: "YOU", isPlayer: true, color: race.playerColor,
@@ -54,18 +55,26 @@ export function drawResultsScreen(p, state, buttons, actions) {
     ["YOUR BEST LAP", formatLapTime(race.player.bestLap), race.player.bestLap <= result.purple.bestLap ? COL.purple : COL.ink],
     ["PURPLE LAP", result.purple.name + " " + formatLapTime(result.purple.bestLap), COL.purple],
     ["DRIFT BANKED", formatInt(race.player.banked) + " pts", COL.magenta],
-    ["DAMAGE REPORT", Math.round(race.player.damage) + "% · " + damageStage(race), race.player.damage > 55 ? COL.red : COL.green],
+    ["DAMAGE REPORT", Math.round(race.player.damage) + "% · " + damageStage(race),
+      race.player.damage >= 70 ? COL.red : race.player.damage >= 40 ? COL.orange :
+      race.player.damage >= 15 ? COL.gold : COL.green],
     ["TOP SPEED REACHED", Math.round(race.topSpeedKmh || 0) + " km/h", COL.ink],
+    ["OFF-LINE PICKUPS", (race.pickupsCollected || 0) + " collected", COL.cyan],
     ["BALANCE", formatMoney(state.profile.money), COL.gold],
   ];
   rows.forEach((row, i) => {
-    const y = 128 + i * 56;
-    p.text(row[0], 852, y, 13, COL.dim, "left", "800");
-    p.text(row[1], 1212, y + 18, 24, row[2], "right", "900");
+    const y = 120 + i * 47;
+    p.text(row[0], 852, y, 12, COL.dim, "left", "800");
+    p.text(row[1], 1212, y + 16, 22, row[2], "right", "900");
   });
+  const nextTrack = TRACKS[(state.trackIndex + 1) % TRACKS.length];
+  p.rrect(852, 548, 360, 48, 10, 0x16223f, 1);
+  p.strokeRrect(852, 548, 360, 48, 10, 1.5, COL.panelEdge, 1);
+  p.text("NEXT CHAMPIONSHIP RACE", 1032, 556, 11, COL.dim, "center", "800");
+  p.text(nextTrack.name + " · " + nextTrack.weather.toUpperCase(), 1032, 574, 16, COL.cyan, "center", "900");
   if (race.mode.id === "drift") {
     p.text(result.rewards.hit ? "DRIFT TARGET SMASHED ✓" : "DRIFT TARGET MISSED — bank more chain",
-      1032, 584, 16, result.rewards.hit ? COL.green : COL.orange, "center", "900");
+      1032, 620, 14, result.rewards.hit ? COL.green : COL.orange, "center", "900");
   }
   drawButton(p, buttons, "results-again", 40, 640, 360, 56, "RACE AGAIN", { primary: true, onClick: actions.startRace });
   drawButton(p, buttons, "results-garage", 424, 640, 360, 56, "GARAGE", { onClick: actions.toGarage });
